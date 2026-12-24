@@ -46,7 +46,7 @@ def pixel_grid(geojson, crs, scale):
     geometry = shape(geojson)
     west, south, east, north = geometry.bounds
     # Straight edges can bend when projected, so project points along them too.
-    step = max(east - west, north - south) / 100
+    step = min(max(east - west, north - south) / 100, 0.01)
     if step > 0:
         geometry = shapely.segmentize(geometry, step)
 
@@ -54,10 +54,12 @@ def pixel_grid(geojson, crs, scale):
     transformer = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
     x, y = transformer.transform(lon, lat)
 
+    # rioxarray takes the pixel size from the coordinates when it writes the
+    # GeoTIFF, so it needs at least two pixels in each direction.
     left = math.floor(x.min() / scale)
-    right = max(math.ceil(x.max() / scale), left + 1)
+    right = max(math.ceil(x.max() / scale), left + 2)
     bottom = math.floor(y.min() / scale)
-    top = max(math.ceil(y.max() / scale), bottom + 1)
+    top = max(math.ceil(y.max() / scale), bottom + 2)
     transform = (scale, 0.0, left * scale, 0.0, -scale, top * scale)
     return transform, (right - left, top - bottom)
 

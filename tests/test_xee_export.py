@@ -174,6 +174,43 @@ def test_pixel_grid_covers_curved_edges():
     assert transform[5] - height * 30 <= south
 
 
+def test_pixel_grid_follows_long_curved_edges():
+    """The grid still reaches the lowest point of an edge in a large region."""
+    pyproj = pytest.importorskip("pyproj")
+    pytest.importorskip("shapely")
+    region = {
+        "type": "Polygon",
+        "coordinates": [
+            [[-84.15, 40], [-54, 40], [-54, 70], [-84.15, 70], [-84.15, 40]]
+        ],
+    }
+    transform, (_, height) = xee_utils.pixel_grid(region, "EPSG:32617", 1)
+    to_utm = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32617", always_xy=True)
+    south = to_utm.transform(-81, 40)[1]
+    assert transform[5] - height <= south
+
+
+@pytest.mark.parametrize("size", [0, 0.0001])
+def test_pixel_grid_has_two_pixels_per_axis(size):
+    """rioxarray reads the pixel size from the coordinates, so it needs two."""
+    pytest.importorskip("pyproj")
+    pytest.importorskip("shapely")
+    region = {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [10, 20],
+                [10 + size, 20],
+                [10 + size, 20 + size],
+                [10, 20 + size],
+                [10, 20],
+            ]
+        ],
+    }
+    _, shape_2d = xee_utils.pixel_grid(region, "EPSG:3857", 1000)
+    assert shape_2d == (2, 2)
+
+
 def test_scale_is_converted_to_the_units_of_the_crs():
     """The dialog asks for meters, xee expects the units of the CRS."""
     pytest.importorskip("pyproj")
