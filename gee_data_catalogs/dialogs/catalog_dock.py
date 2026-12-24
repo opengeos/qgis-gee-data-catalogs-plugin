@@ -780,7 +780,7 @@ class ExportWorkerThread(QThread):
 
         try:
             import xarray as xr
-            import xee
+            import xee  # noqa: F401 - checked here, used by open_image_dataset
         except ImportError as e:
             raise ImportError(
                 f"Required packages not available: {e}\n"
@@ -801,13 +801,9 @@ class ExportWorkerThread(QThread):
         ee_object = ee_object.clip(self.region)
 
         # Open with xee
-        ds = xr.open_dataset(
-            ee_object,
-            engine=xee.EarthEngineBackendEntrypoint,
-            crs=self.crs,
-            scale=self.scale,
-            geometry=self.region,
-        )
+        from ..core.xee_utils import open_image_dataset
+
+        ds = open_image_dataset(ee_object, self.region, self.crs, self.scale)
 
         self.progress.emit("Processing dataset...")
 
@@ -1059,7 +1055,7 @@ class TimeSeriesExportWorkerThread(QThread):
 
         try:
             import xarray as xr
-            import xee  # noqa: F401 - registers the 'ee' engine
+            import xee  # noqa: F401 - checked here, used by open_image_dataset
         except ImportError as e:
             raise ImportError(
                 f"Required packages not available: {e}\n"
@@ -1085,14 +1081,10 @@ class TimeSeriesExportWorkerThread(QThread):
         # Clip to region
         image = image.clip(region_geom)
 
-        # Open with xee using the 'ee' engine
-        ds = xr.open_dataset(
-            image,
-            engine="ee",
-            crs=self.crs,
-            scale=self.scale,
-            geometry=region_geom,
-        )
+        # Open with xee
+        from ..core.xee_utils import open_image_dataset
+
+        ds = open_image_dataset(image, region_geom, self.crs, self.scale)
 
         # Write as COG using rioxarray
         try:
@@ -6455,7 +6447,7 @@ class CatalogDockWidget(QDockWidget):
 
         try:
             import xarray as xr
-            import xee
+            import xee  # noqa: F401 - checked here, used by open_image_dataset
         except ImportError as e:
             raise ImportError(
                 f"Required packages not available: {e}\n"
@@ -6475,13 +6467,9 @@ class CatalogDockWidget(QDockWidget):
         ee_object = ee_object.clip(region)
 
         # Open with xee
-        ds = xr.open_dataset(
-            ee_object,
-            engine=xee.EarthEngineBackendEntrypoint,
-            crs=crs,
-            scale=scale,
-            geometry=region,
-        )
+        from ..core.xee_utils import open_image_dataset
+
+        ds = open_image_dataset(ee_object, region, crs, scale)
 
         self.export_status_label.setText("Processing dataset...")
         QApplication.processEvents()
